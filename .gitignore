@@ -3,3 +3,4 @@ __pycache__/
 news.db*
 .venv/
 .claude/
+site/

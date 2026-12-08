@@ -13,3 +13,9 @@ It reads every club site at start and then hourly, and keeps news in `news.db`. 
 - `static/`: the page.
 
 Search ignores č/š/ž and word endings. Use "quotes" for an exact phrase.
+
+## Hosted copy
+
+https://jirzy.github.io/alp-novice/
+
+`.github/workflows/publish.yml` runs `build.py` about every hour and publishes the result on GitHub Pages. There is no server there: `static/hosted.js` does the search in the browser.

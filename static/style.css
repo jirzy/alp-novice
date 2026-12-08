@@ -54,3 +54,6 @@ mark{background:var(--mark);color:var(--markink);border-radius:2px}
   #scope{max-width:136px}
   article{gap:4px 14px} article img{width:88px;height:72px} article h3{font-size:17px}
 }
+
+.meta .updated{font-size:.85rem;opacity:.75}
+#refresh[hidden]{display:none}

@@ -78,21 +78,22 @@ def refresh_club(club, workers):
         c.close()
         with lock: state["done"] += 1
 
+def refresh_all():
+    try:
+        # Parsing is CPU-heavy, so it runs in other processes and the page stays responsive.
+        with ProcessPoolExecutor(6, multiprocessing.get_context("spawn")) as w, ThreadPoolExecutor(6) as t:
+            list(t.map(lambda c: refresh_club(c, w), CLUBS))
+    except Exception:
+        traceback.print_exc()
+    finally:
+        with lock: state.update(running=False, finished=now())
+
 def refresh():
     """Start a refresh in the background, unless one is running."""
     with lock:
         if state["running"]: return
         state.update(running=True, done=0)
-    def run():
-        try:
-            # Parsing is CPU-heavy, so it runs in other processes and the page stays responsive.
-            with ProcessPoolExecutor(6, multiprocessing.get_context("spawn")) as w, ThreadPoolExecutor(6) as t:
-                list(t.map(lambda c: refresh_club(c, w), CLUBS))
-        except Exception:
-            traceback.print_exc()
-        finally:
-            with lock: state.update(running=False, finished=now())
-    threading.Thread(target=run, daemon=True).start()
+    threading.Thread(target=refresh_all, daemon=True).start()
 
 def loop():
     while True:

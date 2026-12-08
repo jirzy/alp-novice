@@ -13,6 +13,7 @@ const wide = matchMedia("(min-width:821px)");
 wide.addEventListener("change", e => { $("clubbox").open = e.matches; });
 
 async function get(path) {
+  if (window.hostedGet) return window.hostedGet(path);      // hosted copy: no server, see hosted.js
   const r = await fetch(path);
   if (!r.ok) throw new Error(r.status);
   return r.json();
@@ -66,7 +67,7 @@ async function load(more = false) {
   if (more) p.set("offset", shown);
   let r;
   try { r = await get("/api/news?" + p); }
-  catch { if (id === request) $("count").textContent = "Novic ni bilo mogoče naložiti. Preveri, ali strežnik teče."; return; }
+  catch { if (id === request) $("count").textContent = "Novic ni bilo mogoče naložiti. Poskusi znova čez nekaj minut."; return; }
   if (id !== request) return;
   if (!more) { $("list").replaceChildren(); shown = 0; lastDay = ""; }
   for (const n of r.items) {
