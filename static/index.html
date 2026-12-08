@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Alpinistične novice</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='7' fill='white' stroke='%23d0252b' stroke-width='6'/></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><span class="blaze" aria-hidden="true"></span>Alpinistične novice</h1>
+    <form id="search" role="search">
+      <input id="q" type="search" placeholder="Išči po novicah, npr. Paklenica" aria-label="Iskanje" autocomplete="off" maxlength="200">
+      <select id="scope" aria-label="Kje iskati">
+        <option value="all">Naslov in vsebina</option>
+        <option value="title">Samo naslov</option>
+        <option value="content">Samo vsebina</option>
+      </select>
+    </form>
+  </div>
+</header>
+<div class="layout">
+  <aside>
+    <details id="clubbox">
+      <summary>Klubi in odseki <span id="picked"></span></summary>
+      <button id="clear" class="link" hidden>Pokaži vse</button>
+      <ul id="clubs"></ul>
+      <details class="missing"><summary>Brez novic</summary><div id="missing"></div></details>
+    </details>
+  </aside>
+  <main>
+    <div class="meta"><p id="count" role="status"></p><button id="refresh" class="link">Osveži</button></div>
+    <div id="list"></div>
+    <button id="more" hidden>Pokaži starejše</button>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+:root{color-scheme:light dark;--bg:#f3f5f5;--card:#fff;--ink:#18242b;--soft:#586971;--line:#d5dcde;--red:#c81f28;--mark:#ffe38a;--markink:#18242b}
+@media (prefers-color-scheme:dark){:root{--bg:#12191d;--card:#1a2429;--ink:#e6ecee;--soft:#98a8af;--line:#2e3b42;--red:#ff6b6b;--mark:#6b5410;--markink:#fff3cc}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3","Segoe UI",Ubuntu,Cantarell,system-ui,sans-serif}
+h1,h2,h3,p,ul{margin:0;padding:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line)}
+.bar,.layout{max-width:1120px;margin:0 auto;padding:0 24px}
+.bar{display:flex;align-items:center;gap:40px;padding-block:14px}
+h1{font-size:20px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;white-space:nowrap}
+/* Knafelc trail blaze */
+.blaze{width:20px;height:20px;border-radius:50%;background:#fff;border:6px solid #d0252b;flex:none}
+#search{display:flex;flex:1;border:1px solid var(--line);border-radius:6px;background:var(--bg);min-width:0}
+#search:focus-within{border-color:var(--red)}
+#q{flex:1;min-width:0;border:0;background:none;padding:9px 14px;outline:none}
+#scope{border:0;border-left:1px solid var(--line);background:var(--bg);padding:0 10px;border-radius:0 6px 6px 0}
+.layout{display:grid;grid-template-columns:232px minmax(0,1fr);gap:48px;padding-block:24px 64px;align-items:start}
+aside{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;font-size:15px}
+#clubbox>summary{font-weight:700;padding:4px 8px;cursor:pointer}
+#picked{color:var(--red)}
+ul{list-style:none}
+#clubs label{display:flex;align-items:center;gap:9px;padding:4px 8px;border-radius:5px;cursor:pointer}
+#clubs label:hover{background:var(--card)}
+#clubs input{appearance:none;width:14px;height:14px;margin:0;border:2px solid var(--line);border-radius:50%;flex:none;cursor:pointer}
+#clubs input:checked{border:4px solid #d0252b;background:#fff}
+#clubs .n{flex:1;min-width:0}
+#clubs time,.warn{color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.warn{color:var(--red)}
+.missing{margin:12px 8px;color:var(--soft);font-size:14px}
+.missing summary{cursor:pointer}
+.missing h3{font-size:14px;margin-top:8px;color:var(--ink)}
+.link{border:0;background:none;padding:4px 8px;color:var(--red);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.link:disabled{color:var(--soft);text-decoration:none;cursor:default}
+.meta{display:flex;justify-content:space-between;align-items:baseline;color:var(--soft);font-size:15px}
+h2{font-size:15px;font-weight:700;padding:26px 0 8px;border-bottom:2px solid var(--ink)}
+article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
+article .club{color:var(--soft);font-size:14px}
+article h3{font-size:19px;line-height:1.3;font-weight:650;margin:1px 0 4px;overflow-wrap:anywhere;text-wrap:balance}
+article h3 a{color:inherit;text-decoration:none}
+article h3 a:hover{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+article p{color:var(--soft);max-width:68ch;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+article img{width:132px;height:99px;object-fit:cover;border-radius:4px;background:var(--line)}
+mark{background:var(--mark);color:var(--markink);border-radius:2px}
+.empty{padding:48px 0;color:var(--soft)}
+#more{display:block;margin:28px auto 0;padding:9px 20px;border:1px solid var(--line);border-radius:6px;background:var(--card);cursor:pointer}
+#more:hover{border-color:var(--red)}
+[hidden]{display:none!important}
+@media (min-width:821px){#clubbox>summary{list-style:none;pointer-events:none}#clubbox>summary::-webkit-details-marker{display:none}}
+@media (max-width:820px){
+  .bar{flex-direction:column;align-items:stretch;gap:10px;padding:12px 16px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 16px 48px}
+  aside{position:static;max-height:none;border:1px solid var(--line);border-radius:6px;padding:6px}
+  #scope{max-width:136px}
+  article{gap:4px 14px} article img{width:88px;height:72px} article h3{font-size:17px}
+}

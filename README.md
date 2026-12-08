@@ -1,0 +1,15 @@
+# Alpinistične novice
+
+News from Slovenian alpinist clubs in one searchable page.
+
+    pip install -r requirements.txt
+    python3 app.py            # http://localhost:8765
+
+It reads every club site at start and then hourly, and keeps news in `news.db`. Delete that file to start over.
+
+- `sources.py`: the club list. Add a club here.
+- `fetcher.py`: readers for WordPress, RSS and the sites that need their own scraper.
+- `app.py`: database, search and web server (local access only).
+- `static/`: the page.
+
+Search ignores č/š/ž and word endings. Use "quotes" for an exact phrase.
