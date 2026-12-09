@@ -68,8 +68,8 @@ async function load(more = false) {
   let r;
   const slow = setTimeout(() => { if (id === request) $("count").textContent = "Iščem …"; }, 300);
   try { r = await get("/api/news?" + p); }
-  finally { clearTimeout(slow); }
   catch { if (id === request) $("count").textContent = "Novic ni bilo mogoče naložiti. Poskusi znova čez nekaj minut."; return; }
+  finally { clearTimeout(slow); }
   if (id !== request) return;
   if (!more) { $("list").replaceChildren(); shown = 0; lastDay = ""; }
   for (const n of r.items) {
