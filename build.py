@@ -23,7 +23,13 @@ def main():
     page = (out / "index.html").read_text(encoding="utf-8")
     tag = '<script src="app.js"></script>'
     assert tag in page
-    (out / "index.html").write_text(page.replace(tag, '<script src="hosted.js"></script>\n' + tag), encoding="utf-8")
+    page = page.replace(tag, '<script src="hosted.js"></script>\n' + tag)
+    # Browsers keep these files for 10 minutes; a new version gets a new address.
+    for f in ("app.js", "hosted.js", "style.css"):
+        v = hashlib.sha256((out / f).read_bytes()).hexdigest()[:10]
+        assert f'"{f}"' in page
+        page = page.replace(f'"{f}"', f'"{f}?v={v}"')
+    (out / "index.html").write_text(page, encoding="utf-8")
     def write(name, data):
         raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
         if name.endswith("-"): name += hashlib.sha256(raw).hexdigest()[:10] + ".json"   # unchanged years stay cached
