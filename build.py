@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the hosted copy into site/: refresh the news, then write it as files the page searches by itself.
 Options: --no-refresh uses news.db as it is."""
-import json, shutil, sys
+import hashlib, json, shutil, sys
 import app
 
 MIN_ITEMS = 500        # fewer means most sites failed; keep the copy that is already online
@@ -25,10 +25,15 @@ def main():
     assert tag in page
     (out / "index.html").write_text(page.replace(tag, '<script src="hosted.js"></script>\n' + tag), encoding="utf-8")
     def write(name, data):
-        (out / name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    stamp = app.now()
-    write("news.json", {"updated": stamp, **clubs,
-        "items": [[r["club"], r["url"], r["title"], r["date"], r["image"], r["body"][:260]] for r in rows]})
-    write("bodies.json", {"updated": stamp, "bodies": [r["body"] for r in rows]})
+        raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+        if name.endswith("-"): name += hashlib.sha256(raw).hexdigest()[:10] + ".json"   # unchanged years stay cached
+        (out / name).write_bytes(raw)
+        return name
+    # Article texts, one file per year, in the same order as the items. The page loads them only when it needs them.
+    years = {}
+    for r in rows: years.setdefault(r["date"][:4], []).append(r["body"])
+    write("news.json", {"updated": app.now(), **clubs,
+        "years": {y: write(f"bodies-{y}-", b) for y, b in years.items()},
+        "items": [[r["club"], r["url"], r["title"], r["date"], r["image"]] for r in rows]})
 
 if __name__ == "__main__": main()

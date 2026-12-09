@@ -66,7 +66,9 @@ async function load(more = false) {
   history.replaceState(null, "", s ? "?" + s : location.pathname);
   if (more) p.set("offset", shown);
   let r;
+  const slow = setTimeout(() => { if (id === request) $("count").textContent = "Iščem …"; }, 300);
   try { r = await get("/api/news?" + p); }
+  finally { clearTimeout(slow); }
   catch { if (id === request) $("count").textContent = "Novic ni bilo mogoče naložiti. Poskusi znova čez nekaj minut."; return; }
   if (id !== request) return;
   if (!more) { $("list").replaceChildren(); shown = 0; lastDay = ""; }

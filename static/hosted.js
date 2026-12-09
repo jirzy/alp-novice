@@ -1,21 +1,21 @@
 "use strict";
-// Hosted copy only: answers the page's /api requests from news.json and bodies.json (made by build.py).
+// Hosted copy only: answers the page's /api requests from news.json and the bodies-<year> files (made by build.py).
 (() => {
   const PAGE = 30;
-  let base, texts;
+  let base;
+  const years = {};
   const json = async (f, opt) => { const r = await fetch(f, opt); if (!r.ok) throw new Error(r.status); return r.json(); };
-  const keep = (p, forget) => { p.catch(forget); return p; };
-  const news = () => base ||= keep(json("news.json", { cache: "no-cache" }).then(d => {
+  const news = () => base ||= json("news.json", { cache: "no-cache" }).then(d => {
     d.names = Object.fromEntries(d.clubs.map(c => [c.id, c.name]));
-    d.items = d.items.map(([club, url, title, date, image, ex]) => ({ club, url, title, date, image, ex, ft: fold(title) }));
+    d.items = d.items.map(([club, url, title, date, image]) => ({ club, url, title, date, image, ft: fold(title) }));
+    d.byYear = Object.groupBy(d.items, n => n.date.slice(0, 4));
     return d;
-  }), () => { base = null; });
-  // The article texts are big, so they load on the first search.
-  const bodies = () => texts ||= keep((async () => {
-    const d = await news(), b = await json("bodies.json?" + encodeURIComponent(d.updated));
-    if (b.updated !== d.updated) throw new Error("mismatch");
-    d.items.forEach((n, i) => { n.body = b.bodies[i]; n.fb = fold(n.body); });
-  })(), () => { texts = base = null; });
+  }).catch(e => { base = null; throw e; });
+  // Article texts of one year. Needed for the excerpts shown and for searching the content.
+  const year = (d, y) => years[y] ||= json(d.years[y]).then(b => {
+    d.byYear[y].forEach((n, i) => { n.body = b[i]; n.fb = fold(n.body); n.ex = n.body.length > 260 ? n.body.slice(0, 260) + "…" : n.body; });
+  }).catch(e => { delete years[y]; throw e; });
+  const texts = (d, items) => Promise.all([...new Set(items.map(n => n.date.slice(0, 4)))].map(y => year(d, y)));
 
   // Lower case without č/š/ž marks. Keeps the length, so positions match the original text.
   const chars = new Map();
@@ -34,15 +34,25 @@
   // Same rules as match() in app.py: words match by prefix minus the final vowel, quotes match exactly.
   function terms(q) {
     const out = [], words = s => fold(s.normalize("NFC")).match(/[\p{L}\p{N}]+/gu) || [];
-    const add = (s, start = s) => out.push(Object.assign(new RegExp("(^|[^\\p{L}\\p{N}])(" + s + ")", "gu"), { start }));
+    const add = (s, start, phrase) => out.push(Object.assign(new RegExp("(^|[^\\p{L}\\p{N}])(" + s + ")", "gu"), { start, phrase }));
     for (const [, phrase, word] of q.matchAll(/"([^"]+)"|([^\s"]+)/g)) {
-      if (phrase) { const w = words(phrase); if (w.length) add(w.join("[^\\p{L}\\p{N}]+") + "(?![\\p{L}\\p{N}])", w[0]); }
-      else for (const w of words(word)) add(w.length >= 4 && /[aeiou]$/.test(w) ? w.slice(0, -1) : w);
+      if (phrase) { const w = words(phrase); if (w.length) add(w.join("[^\\p{L}\\p{N}]+") + "(?![\\p{L}\\p{N}])", w[0], true); }
+      else for (let w of words(word)) { if (w.length >= 4 && /[aeiou]$/.test(w)) w = w.slice(0, -1); add(w, w); }
     }
     return out;
   }
-  // The plain-text check is much faster than the pattern, and rules out most articles.
-  const hit = (re, s) => { if (!s.includes(re.start)) return false; re.lastIndex = 0; return re.test(s); };
+  // Finding the text and checking the character before it is much faster than the pattern.
+  const inWord = c => c < 128 ? (c >= 48 && c <= 57) || (c >= 97 && c <= 122) || (c >= 65 && c <= 90) : /[\p{L}\p{N}]/u.test(String.fromCharCode(c));
+  function hit(re, s) {
+    for (let i = s.indexOf(re.start); i >= 0; i = s.indexOf(re.start, i + 1)) {
+      if (i && inWord(s.charCodeAt(i - 1))) continue;
+      if (!re.phrase) return true;
+      re.lastIndex = Math.max(0, i - 1);
+      const m = re.exec(s);
+      if (m && m.index + m[1].length === i) return true;
+    }
+    return false;
+  }
 
   function hits(folded, ts, from, to) {
     const spans = [];
@@ -80,12 +90,14 @@
     const q = (p.get("q") || "").trim().slice(0, 200), scope = p.get("scope") || "all", off = +p.get("offset") || 0;
     const ts = terms(q), wantBody = scope !== "title", wantTitle = scope !== "content";
     if (q && !ts.length) return { items: [], total: 0 };
-    if (q && wantBody) await bodies();
     const d = await news();
+    if (q && wantBody) await texts(d, d.items);
     const clubs = new Set((p.get("clubs") || "").split(",").filter(x => x in d.names));
     const found = d.items.filter(n => (!clubs.size || clubs.has(n.club)) &&
       ts.every(re => (wantTitle && hit(re, n.ft)) || (wantBody && hit(re, n.fb))));
-    return { total: found.length, items: found.slice(off, off + PAGE).map(n => ({
+    const shown = found.slice(off, off + PAGE);
+    await texts(d, shown);
+    return { total: found.length, items: shown.map(n => ({
       club: d.names[n.club] || n.club, url: n.url, date: n.date, image: n.image,
       title: q && wantTitle ? mark(n.title, n.ft, ts) : n.title,
       excerpt: q && wantBody ? snippet(n, ts) : n.ex })) };
@@ -96,8 +108,9 @@
     if (u.pathname === "/api/news") return search(u.searchParams);
     const d = await news();
     if (u.pathname === "/api/clubs") return { clubs: [...d.clubs], noNews: d.noNews };
-    const b = document.getElementById("refresh"), t = document.createElement("span");
-    if (b) {
+    const b = document.getElementById("refresh");
+    if (b && !b.hidden) {
+      const t = document.createElement("span");
       t.textContent = "Osveženo " + new Date(d.updated).toLocaleString("sl-SI", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
       b.hidden = true; t.className = "updated"; b.after(t);
     }

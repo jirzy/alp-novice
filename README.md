@@ -6,6 +6,7 @@ News from Slovenian alpinist clubs in one searchable page.
     python3 app.py            # http://localhost:8765
 
 It reads every club site at start and then hourly, and keeps news in `news.db`. Delete that file to start over.
+The first time it sees a club it also reads the club's older pages, back to 2015 (`ARCHIVE_FROM` in `fetcher.py`); that run takes a while.
 
 - `sources.py`: the club list. Add a club here.
 - `fetcher.py`: readers for WordPress, RSS and the sites that need their own scraper.

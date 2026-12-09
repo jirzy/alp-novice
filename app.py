@@ -31,6 +31,9 @@ def init():
       create table if not exists checks(club text primary key, at text, ok_at text, error text);
       create virtual table if not exists fts using fts5(title, body, tokenize="unicode61 remove_diacritics 2");
     """)
+    cols = {r["name"] for r in c.execute("pragma table_info(checks)")}
+    # archived_at: when the one-time pass for older news (fetcher.ARCHIVE_FROM) finished; tries: how often it was attempted
+    if "archived_at" not in cols: c.executescript("alter table checks add archived_at text; alter table checks add archive_tries integer default 0;")
     c.close()
 
 # ---- refresh ----
@@ -63,14 +66,18 @@ def refresh_club(club, workers):
     c = db()
     try:
         known = {r["url"] for r in c.execute("select url from items where club=? and length(body)>0", (club["id"],))}
-        ok_before = c.execute("select 1 from checks where club=? and ok_at is not null", (club["id"],)).fetchone()
-        items, errors = workers.submit(fetcher.fetch, club, known, not ok_before).result()
+        ck = c.execute("select * from checks where club=?", (club["id"],)).fetchone()
+        archive = not (ck and (ck["archived_at"] or ck["archive_tries"] >= 3))
+        items, errors = workers.submit(fetcher.fetch, club, known, not (ck and ck["ok_at"]), archive).result()
         if not items and not errors: errors = ["ni najdenih novic"]
         with writing, c:
             save(c, club["id"], items)
-            c.execute("""insert into checks values(?,?,?,?) on conflict(club) do update
-                         set at=excluded.at, ok_at=coalesce(excluded.ok_at, ok_at), error=excluded.error""",
-                      (club["id"], now(), None if errors else now(), "; ".join(errors) or None))
+            c.execute("""insert into checks(club, at, ok_at, error, archived_at, archive_tries) values(?,?,?,?,?,?)
+                         on conflict(club) do update set at=excluded.at, ok_at=coalesce(excluded.ok_at, ok_at), error=excluded.error,
+                         archived_at=coalesce(archived_at, excluded.archived_at), archive_tries=archive_tries+excluded.archive_tries""",
+                      (club["id"], now(), None if errors else now(), "; ".join(errors) or None,
+                       now() if archive and not errors else None, int(archive)))
+        if archive: print(f"[{club['id']}] archive: {len(items)} items", file=sys.stderr, flush=True)
         if errors: print(f"[{club['id']}]", *errors, file=sys.stderr, flush=True)
     except Exception:
         traceback.print_exc()
